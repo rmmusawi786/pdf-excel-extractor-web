@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF zu Excel Extraktor - Web Version</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="password"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            margin-left: 10px;
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .products-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 10px;
+            background: white;
+        }
+
+        .product-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .product-item:hover {
+            background: #e9ecef;
+        }
+
+        .product-item.selected {
+            background: #667eea;
+            color: white;
+        }
+
+        .log-area {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+
+        .log-entry {
+            margin: 5px 0;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .flex-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .checkbox-group {
+            margin: 10px 0;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            margin-right: 8px;
+        }
+
+        .success {
+            color: #28a745;
+        }
+
+        .error {
+            color: #dc3545;
+        }
+
+        .info {
+            color: #17a2b8;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 PDF zu Excel Extraktor</h1>
+            <p>Web-Version mit KI-Unterstützung</p>
+        </div>
+
+        <div class="content">
+            <!-- API Key Section -->
+            <div class="section">
+                <h2>🔑 OpenAI API Einstellungen</h2>
+                <div class="form-group">
+                    <label for="apiKey">API Schlüssel:</label>
+                    <div class="flex-row">
+                        <input type="password" id="apiKey" placeholder="sk-...">
+                        <button class="btn" onclick="saveApiKey()">Speichern</button>
+                        <button class="btn btn-secondary" onclick="toggleApiKey()">👁️ Anzeigen</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PDF Upload Section -->
+            <div class="section">
+                <h2>📄 PDF Datei hochladen</h2>
+                <div class="form-group">
+                    <label for="pdfFile">PDF Datei wählen:</label>
+                    <input type="file" id="pdfFile" accept=".pdf" onchange="uploadPDF()">
+                </div>
+                <div id="pdfInfo" class="hidden">
+                    <p><strong>Datei:</strong> <span id="pdfName"></span></p>
+                    <p><strong>Seiten:</strong> <span id="pdfPages"></span></p>
+                </div>
+                <button class="btn" id="analyzeBtn" onclick="analyzePDF()" disabled>🔍 PDF Analysieren</button>
+            </div>
+
+            <!-- Products Section -->
+            <div class="section hidden" id="productsSection">
+                <h2>📦 Gefundene Produkte</h2>
+                <div class="checkbox-group">
+                    <label>
+                        <input type="checkbox" id="skipTextPages" checked>
+                        Nur-Text-Seiten überspringen
+                    </label>
+                </div>
+                <div class="filter-group">
+                    <div class="form-group">
+                        <label for="articleFilter">Artikelnummer Filter:</label>
+                        <input type="text" id="articleFilter" placeholder="Optional...">
+                    </div>
+                    <div class="form-group">
+                        <label for="productFilter">Produktname Filter:</label>
+                        <input type="text" id="productFilter" placeholder="Optional...">
+                    </div>
+                </div>
+                <div class="products-list" id="productsList"></div>
+                <div style="margin-top: 15px;">
+                    <button class="btn" onclick="selectAllProducts()">✓ Alle auswählen</button>
+                    <button class="btn btn-secondary" onclick="deselectAllProducts()">✗ Auswahl aufheben</button>
+                </div>
+            </div>
+
+            <!-- Extract Section -->
+            <div class="section hidden" id="extractSection">
+                <h2>⚙️ Daten extrahieren</h2>
+                <button class="btn" id="extractBtn" onclick="extractData()">📊 Daten extrahieren</button>
+                <span id="extractSpinner" class="spinner hidden"></span>
+            </div>
+
+            <!-- Export Section -->
+            <div class="section hidden" id="exportSection">
+                <h2>💾 Export</h2>
+                <div class="stats" id="stats"></div>
+                <button class="btn btn-success" id="exportBtn" onclick="exportExcel()">📥 Nach Excel exportieren</button>
+            </div>
+
+            <!-- Log Section -->
+            <div class="section">
+                <h2>📋 Protokoll</h2>
+                <div class="log-area" id="logArea"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedProducts = new Set();
+        let extractedData = [];
+
+        function log(message, type = 'info') {
+            const logArea = document.getElementById('logArea');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            const timestamp = new Date().toLocaleTimeString();
+            entry.textContent = `[${timestamp}] ${message}`;
+            logArea.appendChild(entry);
+            logArea.scrollTop = logArea.scrollHeight;
+        }
+
+        function toggleApiKey() {
+            const input = document.getElementById('apiKey');
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+
+        async function saveApiKey() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            
+            if (!apiKey) {
+                alert('Bitte geben Sie einen API Schlüssel ein');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/save-api-key', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ api_key: apiKey })
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    log('✓ API Schlüssel gespeichert', 'success');
+                    alert('API Schlüssel erfolgreich gespeichert!');
+                } else {
+                    log('✗ ' + result.error, 'error');
+                    alert('Fehler: ' + result.error);
+                }
+            } catch (error) {
+                log('✗ Fehler: ' + error.message, 'error');
+                alert('Fehler beim Speichern: ' + error.message);
+            }
+        }
+
+        async function uploadPDF() {
+            const fileInput = document.getElementById('pdfFile');
+            const file = fileInput.files[0];
+            
+            if (!file) return;
+
+            log('📤 Lade PDF hoch: ' + file.name);
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/api/upload-pdf', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    log('✓ PDF hochgeladen: ' + result.page_count + ' Seiten', 'success');
+                    document.getElementById('pdfName').textContent = result.filename;
+                    document.getElementById('pdfPages').textContent = result.page_count;
+                    document.getElementById('pdfInfo').classList.remove('hidden');
+                    document.getElementById('analyzeBtn').disabled = false;
+                } else {
+                    log('✗ ' + result.error, 'error');
+                    alert('Fehler: ' + result.error);
+                }
+            } catch (error) {
+                log('✗ Fehler: ' + error.message, 'error');
+                alert('Fehler beim Hochladen: ' + error.message);
+            }
+        }
+
+        async function analyzePDF() {
+            log('🔍 Analysiere PDF...');
+            document.getElementById('analyzeBtn').disabled = true;
+
+            try {
+                const response = await fetch('/api/analyze-pdf', {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    log('✓ ' + result.count + ' Produkte gefunden', 'success');
+                    displayProducts(result.products);
+                    document.getElementById('productsSection').classList.remove('hidden');
+                    document.getElementById('extractSection').classList.remove('hidden');
+                } else {
+                    log('✗ ' + result.error, 'error');
+                    alert('Fehler: ' + result.error);
+                    document.getElementById('analyzeBtn').disabled = false;
+                }
+            } catch (error) {
+                log('✗ Fehler: ' + error.message, 'error');
+                alert('Fehler bei der Analyse: ' + error.message);
+                document.getElementById('analyzeBtn').disabled = false;
+            }
+        }
+
+        function displayProducts(products) {
+            const list = document.getElementById('productsList');
+            list.innerHTML = '';
+            
+            products.forEach(product => {
+                const div = document.createElement('div');
+                div.className = 'product-item';
+                div.textContent = product.name;
+                div.onclick = () => toggleProduct(product.name, div);
+                list.appendChild(div);
+            });
+        }
+
+        function toggleProduct(productName, element) {
+            if (selectedProducts.has(productName)) {
+                selectedProducts.delete(productName);
+                element.classList.remove('selected');
+            } else {
+                selectedProducts.add(productName);
+                element.classList.add('selected');
+            }
+        }
+
+        function selectAllProducts() {
+            const items = document.querySelectorAll('.product-item');
+            items.forEach(item => {
+                selectedProducts.add(item.textContent);
+                item.classList.add('selected');
+            });
+        }
+
+        function deselectAllProducts() {
+            const items = document.querySelectorAll('.product-item');
+            items.forEach(item => {
+                selectedProducts.delete(item.textContent);
+                item.classList.remove('selected');
+            });
+        }
+
+        async function extractData() {
+            if (selectedProducts.size === 0) {
+                alert('Bitte wählen Sie mindestens ein Produkt');
+                return;
+            }
+
+            log('📊 Extrahiere Daten für ' + selectedProducts.size + ' Produkte...');
+            document.getElementById('extractBtn').disabled = true;
+            document.getElementById('extractSpinner').classList.remove('hidden');
+
+            const articleFilter = document.getElementById('articleFilter').value;
+            const productFilter = document.getElementById('productFilter').value;
+
+            try {
+                const response = await fetch('/api/extract-data', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        products: Array.from(selectedProducts),
+                        article_filter: articleFilter,
+                        product_filter: productFilter
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    extractedData = result.data;
+                    log('✓ ' + result.count + ' Datensätze extrahiert', 'success');
+                    displayStats(result.data);
+                    document.getElementById('exportSection').classList.remove('hidden');
+                } else {
+                    log('✗ ' + result.error, 'error');
+                    alert('Fehler: ' + result.error);
+                }
+            } catch (error) {
+                log('✗ Fehler: ' + error.message, 'error');
+                alert('Fehler bei der Extraktion: ' + error.message);
+            } finally {
+                document.getElementById('extractBtn').disabled = false;
+                document.getElementById('extractSpinner').classList.add('hidden');
+            }
+        }
+
+        function displayStats(data) {
+            const statsDiv = document.getElementById('stats');
+            const products = new Set(data.map(d => d._produkt)).size;
+            const totalRecords = data.length;
+            
+            statsDiv.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-number">${products}</div>
+                    <div class="stat-label">Produkte</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">${totalRecords}</div>
+                    <div class="stat-label">Datensätze</div>
+                </div>
+            `;
+        }
+
+        async function exportExcel() {
+            log('💾 Erstelle Excel-Datei...');
+            document.getElementById('exportBtn').disabled = true;
+
+            try {
+                const response = await fetch('/api/export-excel', {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    log('✓ Excel-Datei erstellt', 'success');
+                    // Download file
+                    window.location.href = result.download_url;
+                    alert('Excel-Datei wird heruntergeladen!');
+                } else {
+                    log('✗ ' + result.error, 'error');
+                    alert('Fehler: ' + result.error);
+                }
+            } catch (error) {
+                log('✗ Fehler: ' + error.message, 'error');
+                alert('Fehler beim Export: ' + error.message);
+            } finally {
+                document.getElementById('exportBtn').disabled = false;
+            }
+        }
+
+        // Initial log
+        log('Willkommen beim PDF zu Excel Extraktor!');
+    </script>
+</body>
+</html>
